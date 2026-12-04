@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주제 탐구 보고서 점검기</title>
+<style>
+:root{
+  --bg:#f5f6fa; --card:#fff; --ink:#1c2333; --sub:#5b6478; --line:#e1e4ee;
+  --accent:#3b5bdb; --accent-bg:#edf1ff;
+  --ok:#14703f; --ok-bg:#e4f5ec; --warn:#8f5200; --warn-bg:#fff3d6; --bad:#b42318; --bad-bg:#fdebe9;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+header{background:#1f2a55;color:#fff;padding:20px 24px}
+header h1{margin:0;font-size:21px}
+header p{margin:4px 0 0;color:#c9d2f5;font-size:13.5px}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 60px}
+.engine{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:99px;font-size:12.5px;background:#ffffff22}
+nav{display:flex;gap:4px;margin:18px 0 14px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+nav button{border:0;background:none;padding:10px 16px;font:inherit;font-weight:600;color:var(--sub);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
+nav button:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #8aa0ff;outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:17px}
+.card h3{margin:16px 0 6px;font-size:15px}
+.muted{color:var(--sub);font-size:13.5px}
+.drop{border:2px dashed #aab4de;border-radius:12px;padding:28px;text-align:center;background:var(--accent-bg);cursor:pointer}
+.drop.over{background:#dbe3ff;border-color:var(--accent)}
+.drop strong{display:block;font-size:16px;margin-bottom:4px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--accent)}
+.btn.small{padding:3px 10px;font-size:13px}
+input[type=text]{border:1px solid #c7ccdd;border-radius:8px;padding:7px 10px;font:inherit;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 2px}
+.stat{flex:1;min-width:110px;border-radius:10px;padding:10px 14px;text-align:center}
+.stat b{display:block;font-size:26px;line-height:1.2}
+.stat.ok{background:var(--ok-bg);color:var(--ok)} .stat.warn{background:var(--warn-bg);color:var(--warn)} .stat.bad{background:var(--bad-bg);color:var(--bad)}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.item:first-of-type{border-top:0}
+.pill{display:inline-block;min-width:64px;text-align:center;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.na{background:#eceef4;color:var(--sub)}
+.item .lbl{font-weight:600}
+.item .det{grid-column:2;color:var(--sub);font-size:13.5px;word-break:keep-all}
+.item .tip{grid-column:2;font-size:13px;color:#3f4a75;background:var(--accent-bg);border-radius:8px;padding:5px 9px}
+.item label.cf{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.chk{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.chk:first-of-type{border-top:0}
+.chk input{margin-top:5px;width:18px;height:18px;flex:none}
+.chk span small{display:block;color:var(--sub)}
+.bar{height:10px;background:#e6e9f4;border-radius:99px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .2s}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+tr.sel{background:var(--accent-bg)} tr.pick{cursor:pointer}
+details{border-top:1px solid var(--line);padding:8px 0} details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:700}
+.good,.badex{border-radius:8px;padding:6px 10px;margin:6px 0;font-size:13.5px}
+.good{background:var(--ok-bg);color:#0f4f2d} .badex{background:var(--bad-bg);color:#7f1d14}
+ul{margin:6px 0;padding-left:20px}
+textarea{width:100%;min-height:230px;border:1px solid #c7ccdd;border-radius:8px;padding:10px;font:13.5px/1.6 "Malgun Gothic",monospace}
+.hidden{display:none}
+#sumCard{border:1px solid var(--line);padding:14px 20px}
+@media print{
+  header,nav,.noprint,.btn{display:none!important} body{background:#fff}
+  .panel{display:none!important} #p-report{display:block!important} .card{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding-bottom:0">
+    <h1>주제 탐구 보고서 점검기</h1>
+    <p>교사 가이드라인(주제 탐구 보고서)에 맞춰 PDF를 점검하고, 필수 요소를 체크합니다. 파일은 이 컴퓨터 밖으로 전송되지 않습니다.</p>
+    <span class="engine" id="engine">PDF 엔진 확인 중…</span>
+  </div>
+</header>
+
+<div class="wrap">
+<nav role="tablist" aria-label="점검 메뉴">
+  <button role="tab" aria-selected="true" data-tab="check">① PDF 자동 점검</button>
+  <button role="tab" aria-selected="false" data-tab="manual">② 직접 점검 체크리스트</button>
+  <button role="tab" aria-selected="false" data-tab="guide">③ 필수 요소 정리</button>
+  <button role="tab" aria-selected="false" data-tab="report">④ 점검 결과 보고서</button>
+</nav>
+
+<!-- ① -->
+<section class="panel" id="p-check">
+  <div class="card">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="PDF 파일 선택">
+      <strong>여기에 PDF를 끌어놓거나 클릭해서 선택하세요</strong>
+      <span class="muted">여러 파일을 한 번에 올릴 수도 있습니다 (교사용 일괄 점검)</span>
+    </div>
+    <input type="file" id="file" accept=".pdf,application/pdf" multiple class="hidden">
+    <p class="muted" style="margin:10px 0 0">자동 점검은 글자(텍스트) 기반의 <b>참고용 판독</b>입니다. 판독이 어려운 항목은 “확인 필요”로 표시되니 직접 확인해 주세요. 스캔본·사진 PDF는 글자를 읽을 수 없습니다.</p>
+  </div>
+
+  <div class="card noprint">
+    <h2>파일명 만들기</h2>
+    <p class="muted" style="margin:0 0 8px">형식: <b>(교과명)주제탐구보고서_(학번)(이름)</b> · 공백 없이, PDF로 저장</p>
+    <div class="row">
+      <input type="text" id="fnSubj" value="미적분Ⅰ" size="9" aria-label="교과명">
+      <input type="text" id="fnId" placeholder="학번(예: 10101)" size="12" aria-label="학번">
+      <input type="text" id="fnName" placeholder="이름" size="8" aria-label="이름">
+      <button class="btn small" id="fnCopy">복사</button>
+    </div>
+    <p style="margin:8px 0 0"><code id="fnOut"></code></p>
+  </div>
+
+  <div id="results"></div>
+</section>
+
+<!-- ② -->
+<section class="panel hidden" id="p-manual">
+  <div class="card">
+    <h2>직접 점검 체크리스트</h2>
+    <p class="muted">글자만으로는 판별할 수 없는, 평가 기준 ①~⑤와 AI 활용 원칙에 해당하는 항목입니다. 체크 상태는 이 브라우저에 저장됩니다.</p>
+    <div class="bar" aria-hidden="true"><i id="mbar" style="width:0"></i></div>
+    <div class="row" style="justify-content:space-between"><span id="mtext" class="muted"></span><button class="btn ghost small noprint" id="mreset">모두 해제</button></div>
+  </div>
+  <div id="manualList"></div>
+</section>
+
+<!-- ③ -->
+<section class="panel hidden" id="p-guide">
+  <div class="card"><h2>가이드라인 핵심 정리</h2><p class="muted">교사 가이드라인 PDF의 항목별 필수 요소와 좋은 예·나쁜 예입니다. 항목을 눌러 펼쳐 보세요.</p></div>
+  <div class="card" id="guideList"></div>
+</section>
+
+<!-- ④ -->
+<section class="panel hidden" id="p-report">
+  <div class="card">
+    <h2>점검 결과 보고서</h2>
+    <p class="muted noprint">① 탭에서 선택한 파일의 자동 점검 결과와 ② 탭의 직접 점검 현황을 합친 요약입니다. 복사하거나 인쇄(PDF 저장)할 수 있습니다.</p>
+    <textarea id="reportText" readonly></textarea>
+    <div class="row noprint" style="margin-top:8px">
+      <button class="btn" id="rCopy">요약 복사</button>
+      <button class="btn ghost" id="rTsv">전체 파일 결과표 복사(엑셀용)</button>
+      <button class="btn ghost" id="rPrint">인쇄 / PDF로 저장</button>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+'use strict';
+/* ───────── 유틸 ───────── */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+function el(tag,props,...kids){
+  const n=document.createElement(tag);
+  for(const k in (props||{})){const v=props[k];
+    if(k==='class')n.className=v;
+    else if(k==='html')n.innerHTML=v;
+    else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);
+    else if(v===true)n.setAttribute(k,'');
+    else if(v!==false&&v!=null)n.setAttribute(k,v);}
+  kids.flat().forEach(c=>{if(c==null||c===false)return;n.append(c.nodeType?c:document.createTextNode(c));});
+  return n;
+}
+const LS='topicReportChecker.v1';
+let store={manual:{}};
+try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'));}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(store));}catch(e){}};
+async function copyText(t,btn){
+  try{await navigator.clipboard.writeText(t);}
+  catch(e){const ta=el('textarea',{style:'position:fixed;opacity:0'});ta.value=t;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();}
+  if(btn){const o=btn.textContent;btn.textContent='복사됨 ✔';setTimeout(()=>btn.textContent=o,1200);}
+}
+
+/* ───────── PDF 엔진 로더 (온라인 CDN) ───────── */
+const VER='3.11.174';
+const SOURCES=[
+  {name:'온라인(CDN)',js:`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${VER}/pdf.min.js`,worker:`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${VER}/pdf.worker.min.js`}
+];
+let engineReady=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error(src));document.head.append(s);});}
+function initEngine(){
+  if(engineReady)return engineReady;
+  engineReady=(async()=>{
+    if(window.pdfjsLib){ // 내장형 배포 시
+      if(window.__PDFJS_WORKER_SRC__)pdfjsLib.GlobalWorkerOptions.workerSrc=window.__PDFJS_WORKER_SRC__;
+      return '내장';
+    }
+    for(const s of SOURCES){
+      try{await loadScript(s.js);pdfjsLib.GlobalWorkerOptions.workerSrc=s.worker;return s.name;}catch(e){}
+    }
+    return null;
+  })();
+  return engineReady;
+}
+initEngine().then(n=>{
+  const e=$('#engine');
+  e.textContent=n?`PDF 엔진: ${n}`:'PDF 엔진 없음 — 파일명·쪽수만 점검 가능 (아래 안내 참고)';
+});
+
+/* ───────── PDF 분석 ───────── */
+async function analyzePdf(file){
+  const A={name:file.name,size:file.size,pages:0,pagesEstimated:false,lines:[],text:'',textOk:false,bodySize:0,meta:{},engine:false,error:null};
+  const buf=await file.arrayBuffer();
+  const eng=await initEngine();
+  if(!eng){ // 엔진이 없을 때: 원시 바이트에서 쪽수 추정
+    const raw=new TextDecoder('latin1').decode(new Uint8Array(buf));
+    A.pages=(raw.match(/\/Type\s*\/Page[^s]/g)||[]).length;A.pagesEstimated=true;
+    return A;
+  }
+  try{
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    A.engine=true;A.pages=pdf.numPages;
+    try{const m=await pdf.getMetadata();A.meta={creator:(m.info&&m.info.Creator)||'',producer:(m.info&&m.info.Producer)||''};}catch(e){}
+    const sizes={};
+    for(let p=1;p<=pdf.numPages;p++){
+      const tc=await (await pdf.getPage(p)).getTextContent();
+      let cur=null,lastY=null,lastEnd=0;
+      for(const it of tc.items){
+        if(!('str' in it)||!it.str)continue;
+        const t=it.transform,y=t[5],x=t[4],h=Math.hypot(t[2],t[3])||it.height||10;
+        const n=it.str.replace(/\s/g,'').length;
+        if(n){const sz=Math.round(h*2)/2;sizes[sz]=(sizes[sz]||0)+n;}
+        if(cur===null||Math.abs(y-lastY)>h*0.5){
+          if(cur!==null&&cur.t.trim())A.lines.push(cur);
+          cur={t:'',p};
+        }else if(x-lastEnd>h*0.25&&!/^\s/.test(it.str)&&!/\s$/.test(cur.t)){cur.t+=' ';}
+        cur.t+=it.str;lastY=y;lastEnd=x+(it.width||0);
+      }
+      if(cur&&cur.t.trim())A.lines.push(cur);
+    }
+    A.lines.forEach(l=>l.t=l.t.replace(/\s+/g,' ').trim());
+    A.text=A.lines.map(l=>l.t).join('\n');
+    A.textOk=A.text.replace(/\s/g,'').length>=200;
+    let best=0,bc=0;for(const s in sizes){if(sizes[s]>bc){bc=sizes[s];best=+s;}}
+    A.bodySize=best;
+  }catch(e){A.error=e.message||String(e);}
+  return A;
+}
+
+/* ───────── 항목 구성(섹션) 탐지 ───────── */
+const PFX=/^(?:\d+[.．)]|[ⅠⅡⅢⅣⅤ][.．)]?)/;
+const SECS=[
+  {k:'motive',no:1,name:'탐구 동기',kw:/^(탐구동기|주제선정이유|연구동기)/},
+  {k:'process',no:2,name:'탐구 과정',kw:/^(탐구과정|탐구방법)/},
+  {k:'concl',no:3,name:'결론',kw:/^결론/},
+  {k:'reflect',no:4,name:'느낀 점',kw:/^(느낀점|소감)/},
+  {k:'source',no:5,name:'출처',kw:/^(출처|참고문헌|참고자료)/},
+  {k:'feedback',no:6,name:'피드백 및 수정 내용',kw:/^피드백/,optional:true}
+];
+function splitSections(lines){
+  const comp=lines.map(l=>l.t.replace(/[\s\[\]【】<>「」『』·ㆍ]/g,''));
+  const found={};
+  SECS.forEach(s=>{
+    let pref=-1,plain=-1;
+    comp.forEach((c,i)=>{
+      const m=c.match(PFX),rest=m?c.slice(m[0].length):c;
+      if(!s.kw.test(rest))return;
+      if(m&&c.length<=34){if(pref<0)pref=i;}
+      else if(!m&&c.replace(/[:：]/g,'').length<=8){if(plain<0)plain=i;}
+    });
+    const idx=pref>=0?pref:plain;
+    if(idx>=0)found[s.k]=idx;
+  });
+  const order=Object.entries(found).sort((a,b)=>a[1]-b[1]);
+  const body={};
+  order.forEach(([k,i],n)=>{
+    const end=n+1<order.length?order[n+1][1]:lines.length;
+    body[k]=lines.slice(i+1,end).map(l=>l.t).join('\n');
+  });
+  const first=order.length?order[0][1]:Math.min(lines.length,10);
+  return {found,body,order:order.map(o=>o[0]),pre:lines.slice(0,first).map(l=>l.t)};
+}
+
+/* ───────── 점검 항목 ───────── */
+const OK=(d)=>({status:'ok',detail:d||''}),WARN=(d)=>({status:'warn',detail:d||''}),BAD=(d)=>({status:'bad',detail:d||''}),NA=(d)=>({status:'na',detail:d||''});
+const num=t=>{const s=new Set();(t.match(/\d+(?:,\d{3})*(?:\.\d+)?%?/g)||[]).forEach(x=>{x=x.replace(/[,%]/g,'');if(/^(19|20)\d\d$/.test(x))return;if(x.includes('.')||x.length>=2)s.add(x);});return s;};
+const AIRE=/ChatGPT|챗\s?GPT|챗지피티|GPT|Gemini|제미나이|Claude|클로드|Copilot|코파일럿|뤼튼|Perplexity|퍼플렉시티|생성형|인공지능|\bAI\b/i;
+const MATHTERMS=['미분','적분','극한','도함수','접선','증가','감소','극대','극소','속도','넓이','부정적분','정적분','연속','미분계수','함수','방정식','부등식','수열','확률','통계','기댓값','분산','표준편차','지수','로그','삼각함수','행렬','벡터','그래프','평균'];
+
+function runChecks(A){
+  const G=[];const add=(id,title,items)=>G.push({id,title,items});
+  const noText=()=>WARN('PDF에서 글자를 읽지 못했습니다(스캔·이미지 PDF이거나 엔진 없음). ②번 탭에서 직접 확인하세요.');
+  const T=A.textOk;
+  const S=T?splitSections(A.lines):{found:{},body:{},order:[],pre:[]};
+  const B=k=>S.body[k]||'';
+
+  /* 0. 제출 형식 */
+  const fn=A.name.normalize('NFC');
+  const m=fn.match(/^(.+?)주제탐구보고서_(\d{4,5})([가-힣]{2,5})\.pdf$/i);
+  const it0=[];
+  it0.push({id:'g-file',label:'파일명 형식',tip:'(교과명)주제탐구보고서_(학번)(이름) 예) 미적분Ⅰ주제탐구보고서_10101홍길동.pdf',
+    ...(m?(/\s/.test(fn)?WARN('형식은 맞지만 공백이 있습니다. 공백을 없애 주세요.'):OK(`교과명 “${m[1]}” · 학번 ${m[2]} · 이름 ${m[3]}`))
+      :BAD('“'+fn+'” — '+[
+        !/주제탐구보고서/.test(fn)&&'‘주제탐구보고서’(붙여쓰기)가 없음',
+        !/_/.test(fn)&&'밑줄(_)이 없음',
+        !/_\d{4,5}[가-힣]/.test(fn)&&'‘_학번이름’(예: _10101홍길동) 형식이 아님',
+        !/\.pdf$/i.test(fn)&&'PDF가 아님',
+        /\s/.test(fn)&&'공백 포함'].filter(Boolean).join(', ')))});
+  it0.push({id:'g-pdf',label:'PDF 형식으로 제출',...(/\.pdf$/i.test(fn)?OK():BAD('PDF로 제출해야 합니다.'))});
+  const toolRe=/goodnotes|notability|samsung\s*notes|samsungnotes|noteshelf|flexcil/i;
+  const mt=(A.meta.creator||'')+' / '+(A.meta.producer||'');
+  it0.push({id:'g-tool',label:'작성 도구 (굿노트·삼성 노트 금지)',tip:'PDF 속성(만든 프로그램)을 보고 판독합니다. 한글/워드로 작성 후 PDF로 저장하세요.',
+    ...(toolRe.test(mt)?BAD('노트 앱으로 만든 PDF로 보입니다: '+mt):(A.engine?(mt.replace(/[\s/]/g,'')?OK('만든 프로그램: '+mt.trim()):NA('PDF 속성 정보 없음')):NA('엔진 없음')))});
+  add('g','0. 제출 형식',it0);
+
+  /* 분량 */
+  const eq=A.bodySize?A.pages*Math.pow(10/A.bodySize,2):null;
+  const it1=[];
+  it1.push({id:'g-pages',label:'분량 4쪽 이상 (10pt 기준)',
+    ...(A.pages===0?WARN('쪽수를 확인하지 못했습니다.'):
+      A.pages<4?BAD(`현재 ${A.pages}쪽 — 최소 4쪽 필요`+(A.pagesEstimated?' (추정값)':'')):
+      (eq&&A.bodySize>10.5&&eq<3.6?WARN(`${A.pages}쪽이지만 본문이 약 ${A.bodySize}pt라서 10pt로 환산하면 약 ${eq.toFixed(1)}쪽입니다.`):OK(`${A.pages}쪽`+(A.pagesEstimated?' (추정값)':''))))});
+  it1.push({id:'g-font',label:'본문 글자 크기',tip:'폰트는 자유지만 분량은 10pt 기준으로 셉니다.',
+    ...(!A.bodySize?NA('글자 크기를 읽지 못함'):A.bodySize<9.5?WARN(`본문이 약 ${A.bodySize}pt로 10pt보다 작습니다. 10pt 기준 분량을 충족하는지 확인하세요.`):OK(`본문 약 ${A.bodySize}pt`))});
+  add('g2','분량',it1);
+
+  /* 구성 */
+  const it2=[];
+  const req=SECS.filter(s=>!s.optional);
+  const missing=req.filter(s=>!(s.k in S.found));
+  it2.push({id:'s-all',label:'필수 항목(1~5) 모두 있음',tip:'1. 탐구 동기 / 2. 탐구 과정 / 3. 결론 / 4. 느낀 점 / 5. 출처',
+    ...(!T?noText():missing.length?BAD('찾지 못한 항목: '+missing.map(s=>`${s.no}. ${s.name}`).join(', ')+' (제목 줄이 “1. 탐구 동기”처럼 짧게 한 줄로 있어야 인식됩니다)'):OK('5개 항목 모두 확인'))});
+  const ord=S.order.filter(k=>req.some(s=>s.k===k));
+  const inOrder=ord.join()===req.filter(s=>s.k in S.found).map(s=>s.k).join();
+  it2.push({id:'s-order',label:'항목 순서',...(!T?noText():!ord.length?NA():inOrder?OK('1 → 5 순서'):WARN('순서가 가이드라인과 다르게 보입니다: '+ord.map(k=>SECS.find(s=>s.k===k).no).join(' → ')))});
+  const idLine=S.pre.concat(A.lines.slice(0,12).map(l=>l.t)).find(t=>/\b\d{4,5}\b/.test(t)&&/[가-힣]{2,4}/.test(t));
+  const title=S.pre.find(t=>t.length>=4&&!/\b\d{4,5}\b/.test(t));
+  it2.push({id:'s-head',label:'제목 · 학번 이름',tip:'보고서 맨 위에 제목, 오른쪽에 [학번 이름]을 적습니다.',
+    ...(!T?noText():(title&&idLine)?OK(`제목: ${title.slice(0,40)} / ${idLine.slice(0,20)}`):WARN((title?'':'제목을 찾지 못함. ')+(idLine?'':'학번·이름 줄을 찾지 못함.')))});
+  add('s','보고서 구성',it2);
+
+  /* 1. 탐구 동기 */
+  const mo=B('motive'),mcl=mo.replace(/\s/g,'');
+  const it3=[];
+  it3.push({id:'m-unit',label:'어떤 수업·단원·개념에서 출발했는지 밝힘',tip:'예) “본 탐구는 [ ]단원의 [ ]개념을 배우던 중 시작되었다.”',
+    ...(!T?noText():!mo?NA('동기 항목을 찾지 못함'):/단원/.test(mo)&&/개념|공식|정리/.test(mo)?OK('“단원”과 개념 언급 확인'):/수업|시간/.test(mo)&&/개념|공식|정리/.test(mo)?WARN('수업·개념 언급은 있으나 “단원”이 보이지 않습니다. 단원명까지 적었는지 확인하세요.'):BAD('단원·개념 언급을 찾지 못했습니다.'))});
+  const q=mo.split('\n').find(l=>/핵심\s*탐구\s*질문/.test(l));
+  it3.push({id:'m-q',label:'“핵심 탐구 질문”을 한 문장으로 제시',
+    ...(!T?noText():!mo?NA():!q?BAD('“핵심 탐구 질문:”을 찾지 못했습니다.'):OK(q.slice(0,70)))});
+  const badMo=mo.match(/실생활에?[^.\n]{0,12}(쓰이|활용|사용)[^.\n]{0,10}궁금|관심이\s*있어서|단순히\s*궁금/);
+  it3.push({id:'m-bad',label:'막연한 표현(“실생활에 어떻게 쓰이는지 궁금해서” 등) 피하기',
+    ...(!T?noText():!mo?NA():badMo?WARN(`“${badMo[0]}” — 무엇에 대한 호기심인지 구체적으로 바꾸세요.`):OK('막연한 표현 없음'))});
+  add('m','1. 탐구 동기',it3);
+
+  /* 2. 탐구 과정 */
+  const pr=B('process'),terms=MATHTERMS.filter(w=>pr.includes(w));
+  const it4=[];
+  it4.push({id:'p-pre',label:'➊ 선행 자료·문헌 조사',tip:'책·논문·통계자료·공식 사이트 등을 찾아 정리합니다.',
+    ...(!T?noText():!pr?NA('탐구 과정 항목을 찾지 못함'):/선행|문헌|논문|통계자료|공공데이터|통계청|자료\s*조사|RISS|디비피아|연구에\s*따르면/.test(pr)?OK('자료·문헌 조사 언급 확인'):WARN('자료·문헌 조사 단계를 찾지 못했습니다.'))});
+  const digits=(pr.match(/\d/g)||[]).length,ops=(pr.match(/[=＝+×÷∫∑√′]|\d\s*[-−]\s*\d/g)||[]).length;
+  it4.push({id:'p-model',label:'➋ 수학적 모델링 — 가정한 수치로 직접 계산',tip:'가정한 수치 → 공식 대입 → 계산 과정 → 결과가 모두 보여야 합니다. 개념 설명만 있으면 탐구가 아닙니다.',
+    ...(!T?noText():!pr?NA():(/모델링|가정|대입|계산/.test(pr)&&digits>=25&&ops>=5)?OK(`계산 흔적: 숫자 ${digits}개, 연산 기호 ${ops}개`):digits>=25?WARN('숫자는 있으나 “가정·대입·계산” 표현이나 수식이 적습니다. 계산 과정이 보이는지 확인하세요. (수식을 이미지로 넣었다면 판독이 어렵습니다)'):BAD(`숫자(${digits}개)·수식이 적어 직접 계산한 과정이 보이지 않습니다.`))});
+  it4.push({id:'p-math',label:'수학 개념과의 연결이 드러남',
+    ...(!T?noText():!pr?NA():terms.length>=3?OK('수학 용어: '+terms.slice(0,6).join(', ')):WARN(`수학 용어가 ${terms.length}개만 발견됩니다. 탐구 주제와 수학 개념의 관련성을 명확히 쓰세요.`))});
+  it4.push({id:'p-res',label:'➌ 결과를 표·그래프로 정리',
+    ...(!T?noText():!pr?NA():/표\s*\d|<\s*표|\[\s*표|그래프|그림\s*\d|<\s*그림|\[\s*그림|Table|Figure/i.test(pr)?OK('표/그래프 언급 확인'):WARN('표·그래프(그림) 언급을 찾지 못했습니다. 이미지로만 넣었다면 직접 확인하세요.'))});
+  it4.push({id:'p-axis',label:'그래프·표의 가로축/세로축 의미와 단위 명시',tip:'축 이름 옆에 단위를 괄호로 적어 주세요. 예) 시간(초), 속력(m/s)',
+    ...(!T?noText():!pr?NA():/가로축|세로축|[xyXY]\s*축|단위|\(\s*(원|%|m|km|cm|초|분|시간|개|명|℃|kg|g|m\/s)\s*\)/.test(pr)?OK('축·단위 언급 확인'):WARN('축 의미·단위 표기를 찾지 못했습니다. 그래프가 있다면 확인하세요.'))});
+  it4.push({id:'p-exp',label:'(해당 시) 실험 준비·과정·결과 기록',
+    ...(!T?noText():!pr?NA():/실험|관찰|측정/.test(pr)?(/준비/.test(pr)&&/결과/.test(pr)?OK('준비·결과 언급 확인'):WARN('실험 언급이 있습니다. 준비·과정·결과(관찰)를 빠짐없이 적었는지 확인하세요.')):NA('실험 언급 없음 (실험이 불가능하면 ➊ 자료를 체계적으로 정리)'))});
+  add('p','2. 탐구 과정',it4);
+
+  /* 3. 결론 */
+  const co=B('concl');
+  const known=new Set([...num(mo),...num(pr)]);
+  const extra=[...num(co)].filter(x=>!known.has(x));
+  const it5=[];
+  it5.push({id:'c-ans',label:'탐구 동기의 질문에 대한 “답” 제시',
+    ...(!T?noText():!co?NA('결론 항목을 찾지 못함'):/답|해소|결론적으로|알\s*수\s*있었|확인할\s*수|나타났|밝혀|의문|질문|궁금/.test(co)?OK('질문·답 관련 표현 확인'):WARN('동기에서 던진 질문에 대한 답이 분명한지 확인하세요.'))});
+  it5.push({id:'c-num',label:'결론의 수치는 직접 계산한 값만 사용 (논리적 비약 주의)',tip:'탐구 과정에 없는 새로운 숫자나 외부 지식을 결론에 덧붙이지 마세요.',
+    ...(!T?noText():!co?NA():!num(co).size?WARN('결론에 직접 계산한 수치가 보이지 않습니다. 계산 결과를 근거로 제시하세요.'):extra.length?WARN('과정(동기·탐구 과정)에 없는 숫자: '+extra.slice(0,6).join(', ')+' — 과정에서 계산한 값인지 확인하세요.'):OK('결론의 수치가 모두 과정에 등장'))});
+  const badCo=co.match(/실생활에?\s*(많이\s*)?활용된다는\s*것/);
+  it5.push({id:'c-bad',label:'막연한 결론(“실생활에 많이 활용된다는 것을 알았다”) 피하기',
+    ...(!T?noText():!co?NA():badCo?WARN(`“${badCo[0]}” — 무엇을 계산해서 얻은 결론인지 드러나지 않습니다.`):OK())});
+  add('c','3. 결론',it5);
+
+  /* 4. 느낀 점 */
+  const re=B('reflect');
+  const it6=[];
+  it6.push({id:'r-new',label:'새롭게 알게 된 것',...(!T?noText():!re?NA('느낀 점 항목을 찾지 못함'):/새롭게|알게\s*되|배웠|깨달|이해하게/.test(re)?OK():WARN('“탐구 전에는 몰랐지만 새롭게 알게 된 것”이 구분되어 있는지 확인하세요.'))});
+  it6.push({id:'r-lim',label:'탐구의 제약·아쉬웠던 점',...(!T?noText():!re?NA():/제약|아쉬|부족|어려웠|어려움/.test(re)?OK():WARN('제약·아쉬움이 구분되어 있는지 확인하세요.'))});
+  it6.push({id:'r-model',label:'수학적 모델의 한계점 (비판적 성찰)',tip:'세운 모델·계산 방식이 현실을 완벽히 설명하는지 따져보고 한계를 적습니다.',
+    ...(!T?noText():!re?NA():/한계|단순화|가정과?\s*(달리|다르)|현실과|오차|실제와/.test(re)?OK():BAD('모델의 한계점을 찾지 못했습니다.'))});
+  it6.push({id:'r-next',label:'후속 탐구·심화 학습 방향',...(!T?noText():!re?NA():/더\s*공부|심화|후속|앞으로|다음|대학|공부하고\s*싶|탐구해\s*보고\s*싶|탐구하고\s*싶|배우고\s*싶|연구하고\s*싶/.test(re)?OK():WARN('한계를 해결하기 위해 어떤 수학 개념을 더 공부할지 연결해 보세요.'))});
+  it6.push({id:'r-len',label:'소감의 분량',...(!T?noText():!re?NA():re.replace(/\s/g,'').length>=300?OK(`약 ${re.replace(/\s/g,'').length}자`):WARN(`약 ${re.replace(/\s/g,'').length}자 — “재미있었다”로 끝내지 말고 본인의 생각을 충분히 쓰세요.`))});
+  add('r','4. 느낀 점',it6);
+
+  /* 5. 출처 */
+  const so=B('source'),bodyOnly=Object.keys(S.body).filter(k=>k!=='source'&&k!=='feedback').map(k=>S.body[k]).join('\n');
+  const it7=[];
+  it7.push({id:'o-has',label:'참고한 모든 자료 기록',...(!T?noText():!so?BAD('출처 항목을 찾지 못함'):so.replace(/\s/g,'').length<30?BAD('출처 내용이 거의 없습니다.'):OK(`출처 ${so.split('\n').length}줄`))});
+  const fm={book:/[「」『』]/.test(so),vol:/\d+\s*\(\s*\d+\s*\)/.test(so),year:/(19|20)\d\d/.test(so),pg:/\d+\s*[-–−－~]\s*\d+/.test(so)};
+  const fmn=Object.values(fm).filter(Boolean).length;
+  it7.push({id:'o-fmt',label:'참고문헌 표기 형식 (저자, 「제목」, 학술지, 권(호), 연도, 쪽)',tip:'예) 홍길동, 「기온 변화에 따른 특정 식물의 개화 시기 분석」, 한국식물학회지, 12(3), 2024, 45-52.',
+    ...(!T?noText():!so?NA():fmn===4?OK('「 」·권(호)·연도·쪽수 모두 확인'):fmn>=2?WARN(`형식 요소 ${fmn}/4 — 빠진 것: `+[!fm.book&&'「 」(제목 표시)',!fm.vol&&'권(호)',!fm.year&&'발행연도',!fm.pg&&'쪽수'].filter(Boolean).join(', ')+' (책·웹사이트 출처는 해당 없을 수 있음)'):BAD('가이드라인의 논문 표기 형식으로 보이지 않습니다.'))});
+  it7.push({id:'o-cite',label:'본문 인용 + 내 탐구와의 관련성 한두 문장',tip:'예) “홍길동(2024)의 「…」 연구에 따르면 ~. 이는 본 탐구의 ~와 비교·보완되는 지점이다.”',
+    ...(!T?noText():/[가-힣A-Za-z]{2,}\s*\(\s*(19|20)\d\d\s*\)/.test(bodyOnly)?OK('“저자(연도)” 형태의 본문 인용 확인'):WARN('본문에서 “저자(연도)” 형태의 인용을 찾지 못했습니다.'))});
+  const aiAll=AIRE.test(A.text),aiSo=AIRE.test(so);
+  it7.push({id:'o-ai',label:'AI 활용 시 어떤 AI를 어떻게 썼는지 출처에 명시',tip:'AI를 쓰지 않았다면 해당 없음. 썼다면 도구명과 활용 방법을 구체적으로 쓰세요.',
+    ...(!T?noText():aiSo?OK('출처 항목에 AI 활용 언급 확인'):aiAll?WARN('AI 관련 언급이 본문에는 있으나 출처 항목에는 없습니다.'):NA('AI 언급 없음 — AI를 사용했다면 반드시 명시해야 합니다.'))});
+  add('o','5. 출처',it7);
+
+  /* 선택 */
+  add('f','선택·안내',[{id:'f-fb',label:'[피드백 및 수정 내용] 항목',tip:'교사 피드백 후 수정이 필요하므로 수정 내용을 기록합니다. 1차 제출에서는 없어도 됩니다.',
+    ...(!T?NA():('feedback' in S.found?OK('항목 있음'):NA('없음 (피드백을 받은 뒤 추가)'))) }]);
+  return G;
+}
+
+/* ───────── 내용 요약 (규칙 기반 문장 추출) ───────── */
+function sentences(t){return t.replace(/\n/g,' ').replace(/([.!?])\s+/g,'$1\u0001').split('\u0001').map(x=>x.trim()).filter(x=>x.length>=8);}
+function pickS(t,re,max,needDigit){
+  const seen=new Set(),out=[];
+  for(const x of sentences(t)){
+    if(!re.test(x)||(needDigit&&!/\d/.test(x))||seen.has(x))continue;
+    seen.add(x);out.push(x.length>140?x.slice(0,138)+'…':x);if(out.length>=max)break;
+  }
+  return out;
+}
+const STOP=/(은|는|이|가|을|를|의|에서|에|으로|로|와|과|도|일까|할까|인가|인지|할지|까|가요|나요)$/;
+function keywords(q){
+  return [...new Set(q.split(/[^가-힣A-Za-z0-9]+/).map(w=>w.replace(STOP,'')).filter(w=>w.length>=2&&!/^(무엇|어떻게|얼마|어떤|가장|위해|통해|대한|있는|하는|되는|탐구|질문)$/.test(w)))];
+}
+function summarize(A){
+  const S=A.textOk?splitSections(A.lines):{body:{}},B=k=>S.body[k]||'';
+  const mo=B('motive'),pr=B('process'),co=B('concl'),re=B('reflect');
+  const qLine=mo.split('\n').find(l=>/핵심\s*탐구\s*질문/.test(l));
+  const question=qLine?qLine.replace(/^.*?핵심\s*탐구\s*질문\s*[:：]?\s*/,'').trim():(pickS(mo,/\?|일까|할까|인가/,1)[0]||'');
+  const sec=(title,rows)=>({title,rows});
+  const groups=[
+    sec('1. 탐구 동기',[
+      {label:'출발한 수업·단원·개념',list:pickS(mo,/단원|수업|배우|배운/,2)},
+      {label:'주제를 정한 이유',list:pickS(mo,/흥미|궁금|경험|진로|관심|계기/,2)},
+      {label:'핵심 탐구 질문',list:question?[question]:[]}]),
+    sec('2. 탐구 과정',[
+      {label:'선행 자료·문헌 조사',list:pickS(pr,/선행|문헌|논문|통계|공공데이터|연구에\s*따르면|자료/,2)},
+      {label:'수학적 모델링(가정·계산)',list:pickS(pr,/가정|대입|모델링|계산|구하/,3,true)},
+      {label:'결과 정리(표·그래프·수치)',list:pickS(pr,/결과|표\s*\d|그래프|나타났|약\s*\d/,2,true)}]),
+    sec('3. 결론',[
+      {label:'질문에 대한 답',list:pickS(co,/답|해소|의문|질문|결론적으로|알\s*수\s*있/,2)},
+      {label:'근거가 된 수치',list:pickS(co,/결과|나타|약|값|확률|비율/,3,true).filter(x=>!pickS(co,/답|해소|의문|질문|결론적으로|알\s*수\s*있/,2).includes(x)).slice(0,2)}]),
+    sec('4. 느낀 점',[
+      {label:'새롭게 알게 된 것',list:pickS(re,/새롭게|알게\s*되|배웠|깨달/,1)},
+      {label:'제약·아쉬움',list:pickS(re,/제약|아쉬|부족|어려웠|어려움/,1)},
+      {label:'모델의 한계',list:pickS(re,/한계|단순화|현실과|오차|실제와/,1)},
+      {label:'후속 탐구 방향',list:pickS(re,/더\s*공부|심화|후속|앞으로|다음|대학|하고\s*싶/,1)}])
+  ];
+  return {groups,question,answer:pickS(co,/답|해소|의문|질문|결론적으로|알\s*수\s*있|나타났/,1)[0]||'',memo:'',restored:false};
+}
+
+/* ───────── 요약 편집 (교사가 문장 수정·삭제·추가, 메모) ───────── */
+const sumKey=r=>LS+':sum:'+r.A.name+':'+r.A.size;
+function persistSum(r){
+  try{localStorage.setItem(sumKey(r),JSON.stringify({q:r.sum.question,a:r.sum.answer,memo:r.sum.memo,rows:r.sum.groups.map(g=>g.rows.map(x=>x.list))}));}catch(e){}
+}
+function applySavedSum(r){
+  try{const d=JSON.parse(localStorage.getItem(sumKey(r))||'null');if(!d)return;
+    r.sum.question=d.q||'';r.sum.answer=d.a||'';r.sum.memo=d.memo||'';
+    r.sum.groups.forEach((g,gi)=>g.rows.forEach((x,ri)=>{if(d.rows&&d.rows[gi]&&d.rows[gi][ri])x.list=d.rows[gi][ri];}));
+    r.sum.restored=true;
+  }catch(e){}
+}
+function autoGrow(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px';}
+function taEl(val,onin,ph){
+  const t=el('textarea',{rows:1,placeholder:ph||'',style:'min-height:0;height:auto;resize:vertical;padding:6px 8px;font-size:14px;line-height:1.5;font-family:inherit;width:100%'});
+  t.value=val;t.addEventListener('input',()=>{autoGrow(t);onin(t.value);});
+  requestAnimationFrame(()=>autoGrow(t));return t;
+}
+function buildSumCard(r,open){
+  const S=r.sum,card=el('details',{class:'card',id:'sumCard',open:!!open});
+  const rebuild=()=>{persistSum(r);card.replaceWith(buildSumCard(r,true));};
+  card.append(el('summary',{style:'font-size:17px;font-weight:700'},'내용 요약 ',el('span',{class:'muted',style:'font-weight:400'},'(눌러서 펼치기 · 문장 수정·추가 가능)')),
+    el('p',{class:'muted',style:'margin:0 0 6px'},
+      (A_NOTE(r))+' 문장은 직접 고치고, ✕로 지우고, “+ 문장 추가”로 보태세요. 수정 내용은 이 브라우저에 자동 저장됩니다.'));
+  const qa=el('div',{style:'margin:8px 0;background:var(--accent-bg);border-radius:8px;padding:10px 12px'},
+    el('b',null,'질문 ↔ 답 연결'),
+    el('div',{class:'muted',style:'margin:6px 0 2px'},'핵심 탐구 질문'),taEl(S.question,v=>{S.question=v;persistSum(r);},'핵심 탐구 질문'),
+    el('div',{class:'muted',style:'margin:6px 0 2px'},'결론의 답'),taEl(S.answer,v=>{S.answer=v;persistSum(r);},'질문에 대한 답'));
+  const kw=keywords(S.question),co=S.answer+' '+(r.A.textOk?(splitSections(r.A.lines).body.concl||''):'');
+  if(kw.length){const hit=kw.filter(w=>co.includes(w)),miss=kw.filter(w=>!co.includes(w));
+    qa.append(el('div',{class:'muted',style:'margin-top:6px'},'질문 핵심어 중 결론에 나온 것: '+(hit.join(', ')||'없음')+(miss.length?' / 나오지 않은 것: '+miss.join(', '):'')));}
+  card.append(qa);
+  S.groups.forEach(g=>{
+    const d=el('details',{open:true},el('summary',null,g.title));
+    g.rows.forEach(row=>{
+      const ul=el('div',{style:'display:grid;gap:6px;margin:4px 0 2px'});
+      row.list.forEach((x,i)=>ul.append(el('div',{style:'display:flex;gap:6px;align-items:flex-start'},
+        taEl(x,v=>{row.list[i]=v;persistSum(r);}),
+        el('button',{class:'btn ghost small noprint','aria-label':'이 문장 삭제',title:'삭제',onclick:()=>{row.list.splice(i,1);rebuild();}},'✕'))));
+      if(!row.list.length)ul.append(el('div',{class:'muted'},'(자동으로 찾지 못함 — 필요하면 직접 추가)'));
+      d.append(el('div',{style:'margin:10px 0 2px'},el('b',{style:'font-size:13.5px'},row.label),ul,
+        el('button',{class:'btn ghost small noprint',style:'margin-top:4px',onclick:()=>{row.list.push('');rebuild();}},'+ 문장 추가')));
+    });
+    card.append(d);
+  });
+  card.append(el('div',{style:'margin-top:12px'},el('b',null,'교사 메모 (초안·관찰 내용)'),
+    el('div',{style:'margin-top:4px'},taEl(S.memo||'',v=>{S.memo=v;persistSum(r);},'예) 구체적 질문에서 출발해 가정한 수치로 직접 계산하고, 모델의 한계를 스스로 짚음 …')),
+    el('div',{style:'margin-top:8px'},el('button',{class:'btn small noprint',onclick:e=>copyText(sumText(r),e.target)},'요약 전체 복사'))));
+  return card;
+}
+function A_NOTE(r){return r.A.textOk?(r.sum.restored?'이전에 수정한 내용을 불러왔습니다.':'본문에서 규칙으로 뽑은 “근거 문장 모음”이며 완성된 요약문은 아닙니다.'):'PDF에서 글자를 읽지 못해 빈 칸으로 시작합니다. 보고서를 보면서 직접 입력하세요.';}
+function sumText(r){
+  const S=r.sum,L=[];
+  L.push('[내용 요약] '+r.A.name);
+  if(S.question||S.answer)L.push('질문: '+S.question,'결론: '+S.answer,'');
+  S.groups.forEach(g=>{const rows=g.rows.filter(x=>x.list.some(t=>t.trim()));if(!rows.length)return;L.push(g.title);rows.forEach(row=>row.list.filter(t=>t.trim()).forEach(t=>L.push(`  · ${row.label}: ${t.trim()}`)));});
+  if((S.memo||'').trim())L.push('','[교사 메모]',S.memo.trim());
+  return L.join('\n');
+}
+
+/* ───────── 직접 점검 항목 ───────── */
+const MANUAL=[
+ {t:'① 지적 호기심·구체성',items:[
+   ['a1','막연한 관심이 아니라 수업(단원·개념)에서 비롯된 구체적인 질문에서 출발했다','핵심 탐구 질문이 한 문장으로 명확하다'],
+   ['a2','진로·일상 경험과 수학 개념이 어떻게 연결되는지 구체적으로 썼다','진로와의 연결은 선택 — 억지로 연결하지 않아도 됩니다'],
+   ['a3','탐구 동기 → 과정 → 결론 → 느낀 점의 내용이 일관된다']]},
+ {t:'② 수학적 모델링',items:[
+   ['b1','실제 데이터 또는 가상의 수치를 설정하고 공식을 직접 적용해 계산했다','가정한 수치·계산 과정·결과가 모두 보여야 함'],
+   ['b2','개념 설명(백과사전식)만 나열하지 않았다'],
+   ['b3','표·그래프의 가로축/세로축 의미와 단위를 정확히 썼다'],
+   ['b4','(실험을 한 경우) 준비 · 과정 · 결과(관찰)를 빠짐없이 기록했다 / (못 한 경우) 조사 자료를 체계적으로 정리하고 직접 분석했다']]},
+ {t:'③ 탐구 과정의 진정성',items:[
+   ['c1','결과만이 아니라 어려움을 해결해 나간 과정이 드러난다'],
+   ['c2','탐구하며 생각이 어떻게 바뀌었는지 썼다'],
+   ['c3','결론은 직접 계산한 수치만을 근거로 썼다 (과정에 없는 새 숫자·외부 지식 금지)'],
+   ['c4','결과가 예상과 달랐다면 그 이유를 생각해 봤다']]},
+ {t:'④ 출처의 신뢰성',items:[
+   ['d1','참고한 책·논문·뉴스·웹사이트·데이터를 빠짐없이 구체적으로 기록했다'],
+   ['d2','인용한 연구의 제목·결론과 내 탐구와의 관련성을 한두 문장으로 덧붙였다'],
+   ['d3','(가능하면) 선행연구와 내 탐구의 차이점을 한 문장으로 밝혔다','예) “기존 연구는 A를 다뤘으나, 본 탐구는 B의 관점에서 …”']]},
+ {t:'⑤ 성찰의 깊이',items:[
+   ['e1','내가 세운 모델·계산 방식의 한계를 스스로 짚었다'],
+   ['e2','한계를 해결하기 위해 더 공부하고 싶은 수학 개념(다음 학년·대학)과 연결했다'],
+   ['e3','“새롭게 알게 된 것”과 “제약·아쉬움”을 구분해서 썼다']]},
+ {t:'AI 활용 원칙 · 제출',items:[
+   ['f1','AI가 만든 내용을 그대로 옮기지 않고 직접 검토하고 각색했다','내용 이해 없이 제출하면 대입에서 불리합니다'],
+   ['f2','AI를 사용했다면 어떤 AI를 어떻게 활용했는지 출처에 구체적으로 밝혔다'],
+   ['f3','한글/워드(수식 편집기 Ctrl+N,M) 등으로 작성했고, 굿노트·삼성 노트로 쓰지 않았다'],
+   ['f4','글씨 10pt 기준 4쪽 이상이고, 파일명을 지켜 PDF로 저장했다'],
+   ['f5','교사 피드백을 받으면 [피드백 및 수정 내용]에 기록할 준비가 되어 있다']]}
+];
+const manualTotal=MANUAL.reduce((n,g)=>n+g.items.length,0);
+
+/* ───────── 가이드라인 요약 ───────── */
+const GUIDE=[
+ {t:'0. 파일명 및 제출 방법',pts:['파일명: (교과명)주제탐구보고서_(학번)(이름) — 꼭 지키기','제출 방식: PDF','분량: 최소 4페이지 이상 (글씨 크기 10pt 기준)','폰트는 자유, 항목 구성은 반드시 지키기','굿노트·삼성 노트 등 태블릿 노트 앱으로 작성하지 않기']},
+ {t:'AI 활용 원칙',pts:['아이디어를 얻거나 개념을 이해하는 참고용으로 활용 가능','AI가 만든 내용을 그대로 옮기지 말고 직접 검토하고 각색','AI를 썼다면 어떤 AI를 어떻게 활용했는지 출처에 구체적으로 밝히기','내용 이해 없이 제출하면 대입에서 불리하게 작용']},
+ {t:'평가 및 세특 반영 기준 5가지',pts:['① 지적 호기심·구체성: 수업에서 비롯된 구체적인 질문에서 출발했는가','② 수학적 모델링: 실제 데이터나 가상의 수치에 공식을 직접 적용해 계산했는가','③ 탐구 과정의 진정성: 어려움을 해결해 나간 과정과 생각의 변화가 드러나는가','④ 출처의 신뢰성: 참고한 자료·논문을 정확한 형식으로 명시했는가','⑤ 성찰의 깊이: 탐구의 한계를 짚고 다음 탐구·학습 방향으로 연결했는가']},
+ {t:'1. 탐구 동기(주제 선정 이유)',pts:['어떤 수업·단원·개념에서 출발했는지부터 밝히기 — 예) “본 탐구는 [ ]단원의 [ ]개념을 배우던 중 시작되었다.”','흥미를 느낀 분야나 일상의 궁금증 경험을 바탕으로 시작 과정을 자세히 쓰기','진로·관심사와 수학의 특정 개념이 어떻게 연결되는지 구체적인 1가지 핵심 질문 제시','핵심 탐구 질문: 한 문장으로 명확하게 (예: “스마트폰 요금제 중 나에게 가장 유리한 것은 무엇일까?”)','탐구 과정·결론·느낀 점과 일관된 내용','(선택) 진로·희망 계열과의 연결 — 억지로 연결할 필요 없음'],
+  bad:'“확률과 통계 시간에 배운 개념이 실생활에 어떻게 쓰이는지 궁금해서 조사해 보았다.” → 무엇에 대한 호기심인지 드러나지 않음',
+  good:'“확률과 통계 수업 중 배운 베이즈 정리에 흥미를 느껴, 질병 진단 키트의 양성 예측 확률을 직접 계산해보고 싶어 탐구를 시작했다.” → 단원·개념·질문이 모두 드러남'},
+ {t:'2. 탐구 과정 (세특의 주된 내용)',pts:['➊ 선행 자료·문헌 조사: 책·논문·통계자료·공식 사이트 등을 찾아 정리','➋ 수학적 모델링(공식 적용·계산): 실제 데이터나 가상의 수치를 설정해 직접 공식을 적용하고 계산한 과정 표기','➌ 결과 정리: 계산·분석한 결과를 표나 그래프로 정리','반드시 수학과 연결되는 내용 — 주제와 수학 개념의 관련성이 명확해야 함','개념만 나열하는 것은 탐구가 아님 (직접 계산한 모델링 과정 필수)','그래프·표는 가로축·세로축의 의미와 단위를 정확히 명시','실험이 필요하면 준비·과정·결과(관찰)를 빠짐없이 기록 / 불가능하면 ➊ 자료를 체계적으로 정리하고 직접 분석','인터넷·AI에서 복사한 내용만 붙여 넣는 것은 탐구가 아님'],
+  bad:'“베이즈 정리는 사전 확률과 사후 확률을 이용해 조건부 확률을 계산하는 정리이다.” → 개념 설명만 있고 직접 계산한 과정이 없음',
+  good:'“질병 유병률을 1%, 검사의 정확도를 95%로 가정하고 베이즈 정리를 적용해 계산한 결과, 양성 판정을 받아도 실제 질병일 확률은 약 16.1%로 나타났다.” → 가정한 수치·계산 과정·결과가 모두 드러남'},
+ {t:'3. 결론 (세특의 탐구 결과 내용)',pts:['탐구 과정에서 얻은 결과를 간결하게 정리','탐구 동기의 궁금증·문제의식이 해소되었는지, 어떤 답을 찾았는지 명확히 서술','결과가 예상과 달랐다면 그 이유도 함께 생각','직접 계산하고 도출한 수치만을 근거로 작성 — 과정에 없는 새 숫자·외부 지식을 갑자기 덧붙이는 논리적 비약 주의'],
+  bad:'“탐구를 통해 확률과 통계 개념이 실생활에 많이 활용된다는 것을 알 수 있었다.” → 무엇을 계산해서 얻은 결론인지 드러나지 않음',
+  good:'“직접 계산한 결과, 검사가 양성이어도 실제 질병일 확률은 약 16.1%에 불과했다. 이는 탐구 동기에서 가졌던 ‘검사 결과를 그대로 믿어도 될까’라는 의문에 대한 답이 되었다.” → 계산 결과와 탐구 동기의 질문이 직접 연결됨'},
+ {t:'4. 느낀 점 (세특의 수학 역량 종합 정리)',pts:['개인적인 소감','탐구 전에는 몰랐지만 새롭게 알게 된 것 / 탐구할 때의 제약과 아쉬웠던 점 — 구분해서 작성','세운 수학적 모델·계산 방식이 현실을 완벽히 설명하는지 비판적으로 고민하고 한계점 쓰기','한계를 해결하기 위해 더 공부하고 싶은 수학 개념, 다음 학년·대학에서 심화하고 싶은 방향 연결','본인만의 생각이 드러나야 하며, 미래 목표·계획이 있으면 자연스럽게 표현']},
+ {t:'5. 출처',pts:['참고한 모든 자료(책·논문·뉴스·웹사이트·데이터 등)를 빠짐없이 구체적으로 기록','AI를 사용했다면 어떤 AI를 어떻게 사용했는지 서술','본문 인용: “홍길동(2024)의 『기온 변화에 따른 특정 식물의 개화 시기 분석』 연구에 따르면 ~. 이는 본 탐구의 ~와 비교·보완되는 지점이다.” — 논문 제목과 결론을 함께 언급하고 내 탐구와의 관련성 덧붙이기','참고문헌 표기: 저자명, 「논문제목」, 학술지명, 권(호), 발행연도, 페이지 (예: 홍길동, 「기온 변화에 따른 특정 식물의 개화 시기 분석」, 한국식물학회지, 12(3), 2024, 45-52.)','논문·도서 제목은 『 』나 「 」로 표시','가능하면 선행연구와 본인 탐구의 차이점을 한 문장으로']},
+ {t:'작성 도구 · 참고 사이트 · 주의사항',pts:['한글/워드: 수식 편집기(Ctrl+N,M) / 지오지브라 / 데스모스 / 엑셀·구글 스프레드시트 활용','굿노트, 삼성 노트 등으로 작성하지 말 것','참고 사이트: 디비피아, 학술연구정보서비스(RISS), KOCW, 구글학술검색, 공공데이터 포털','제출 후 교사 피드백이 있으며, 피드백에 따라 수정하고 [피드백 및 수정 내용] 항목에 기록']}
+];
+
+/* ───────── 상태 · 렌더 ───────── */
+let results=[],cur=0;
+const LBL={ok:'✔ 통과',warn:'! 확인 필요',bad:'✕ 미흡',na:'– 해당없음'};
+function tally(r){let ok=0,warn=0,bad=0;r.groups.forEach(g=>g.items.forEach(i=>{
+  const c=r.confirmed.has(i.id);
+  if(i.status==='ok'||c)ok++;else if(i.status==='warn')warn++;else if(i.status==='bad')bad++;}));return{ok,warn,bad};}
+
+function renderResults(){
+  const box=$('#results');box.innerHTML='';
+  if(!results.length){renderAll();return;}
+  if(results.length>1){
+    const t=el('table',null,el('thead',null,el('tr',null,['파일','쪽수','통과','확인 필요','미흡'].map(h=>el('th',null,h)))));
+    const tb=el('tbody');
+    results.forEach((r,i)=>{const s=tally(r);
+      tb.append(el('tr',{class:'pick'+(i===cur?' sel':''),tabindex:0,onclick:()=>{cur=i;renderResults();},onkeydown:e=>{if(e.key==='Enter'){cur=i;renderResults();}}},
+        el('td',null,r.A.name),el('td',null,String(r.A.pages)),el('td',null,String(s.ok)),el('td',null,String(s.warn)),el('td',null,String(s.bad))));});
+    t.append(tb);box.append(el('div',{class:'card'},el('h2',null,`점검한 파일 ${results.length}개`),el('p',{class:'muted'},'행을 누르면 상세 결과를 볼 수 있습니다.'),t));
+  }
+  const r=results[cur],s=tally(r);
+  if(r.A.error)box.append(el('div',{class:'card'},el('b',{style:'color:var(--bad)'},'PDF를 읽는 중 오류: '),r.A.error));
+  if(!r.A.engine&&!r.A.error)box.append(el('div',{class:'card'},el('b',null,'PDF 엔진을 불러오지 못했습니다.'),el('p',{class:'muted',style:'margin:6px 0 0'},'PDF 읽기 도구(pdf.js)는 인터넷에서 불러옵니다. 인터넷에 연결한 뒤 새로고침하면 글자 내용까지 점검할 수 있습니다. 지금은 파일명·쪽수(추정)만 점검했습니다.')));
+  box.append(el('div',{class:'card'},el('h2',null,r.A.name),
+    el('div',{class:'stats'},el('div',{class:'stat ok'},el('b',null,String(s.ok)),'통과'),el('div',{class:'stat warn'},el('b',null,String(s.warn)),'확인 필요'),el('div',{class:'stat bad'},el('b',null,String(s.bad)),'미흡')),
+    el('p',{class:'muted',style:'margin:8px 0 0'},'“확인 필요”는 프로그램이 확신하지 못한 항목입니다. 직접 확인한 뒤 “확인함”을 체크하면 통과로 집계됩니다.')));
+  box.append(buildSumCard(r));
+  r.groups.forEach(g=>{
+    const c=el('div',{class:'card'},el('h2',null,g.title));
+    g.items.forEach(i=>{
+      const conf=r.confirmed.has(i.id);
+      const st=conf&&(i.status==='warn'||i.status==='bad')?'ok':i.status;
+      const row=el('div',{class:'item'},
+        el('span',{class:'pill '+st},conf&&st==='ok'&&i.status!=='ok'?'✔ 확인함':LBL[st]),
+        el('span',{class:'lbl'},i.label),
+        (i.status==='warn'||i.status==='bad')?el('label',{class:'cf noprint'},el('input',{type:'checkbox',checked:conf,onchange:e=>{e.target.checked?r.confirmed.add(i.id):r.confirmed.delete(i.id);renderResults();renderReport();}}),' 확인함'):el('span'),
+        i.detail&&el('div',{class:'det'},i.detail),
+        i.tip&&(i.status!=='ok')&&el('div',{class:'tip'},'💡 '+i.tip));
+      c.append(row);
+    });
+    box.append(c);
+  });
+  renderReport();
+}
+
+function renderManual(){
+  const box=$('#manualList');box.innerHTML='';
+  MANUAL.forEach(g=>{
+    const c=el('div',{class:'card'},el('h2',null,g.t));
+    g.items.forEach(([id,txt,sub])=>{
+      c.append(el('label',{class:'chk'},el('input',{type:'checkbox',checked:!!store.manual[id],onchange:e=>{store.manual[id]=e.target.checked;save();updateManual();renderReport();}}),el('span',null,txt,sub&&el('small',null,sub))));
+    });
+    box.append(c);
+  });
+  updateManual();
+}
+function updateManual(){
+  const n=Object.values(store.manual).filter(Boolean).length;
+  $('#mbar').style.width=(n/manualTotal*100)+'%';
+  $('#mtext').textContent=`${n} / ${manualTotal} 항목 확인`;
+}
+
+function renderGuide(){
+  const box=$('#guideList');
+  GUIDE.forEach((g,i)=>{
+    const d=el('details',{open:i===3||i===4},el('summary',null,g.t),el('ul',null,g.pts.map(p=>el('li',null,p))));
+    if(g.bad)d.append(el('div',{class:'badex'},'✕ 나쁜 예  '+g.bad));
+    if(g.good)d.append(el('div',{class:'good'},'✔ 좋은 예  '+g.good));
+    box.append(d);
+  });
+}
+
+function reportOf(r){
+  const s=tally(r),L=[];
+  L.push('[주제 탐구 보고서 점검 결과]','파일: '+r.A.name+(r.A.pages?` (${r.A.pages}쪽${r.A.bodySize?`, 본문 약 ${r.A.bodySize}pt`:''})`:''),
+    `자동 점검: 통과 ${s.ok} / 확인 필요 ${s.warn} / 미흡 ${s.bad}`,'');
+  const list=(st,title)=>{const a=[];r.groups.forEach(g=>g.items.forEach(i=>{if(i.status===st&&!r.confirmed.has(i.id))a.push(`- [${g.title}] ${i.label}${i.detail?' → '+i.detail:''}`);}));if(a.length)L.push(title,...a,'');};
+  list('bad','■ 미흡 (반드시 보완)');list('warn','■ 확인 필요');
+  const mn=Object.values(store.manual).filter(Boolean).length;
+  L.push(`직접 점검: ${mn} / ${manualTotal} 항목 확인`);
+  const un=[];MANUAL.forEach(g=>g.items.forEach(([id,t])=>{if(!store.manual[id])un.push(`- ${t}`);}));
+  if(un.length&&un.length<manualTotal)L.push('  아직 확인하지 않은 항목:',...un);
+  L.push('','■ '+sumText(r));
+  return L.join('\n');
+}
+function renderReport(){
+  $('#reportText').value=results.length?reportOf(results[cur]):'① 탭에서 PDF를 먼저 점검해 주세요.\n\n직접 점검 현황: '+Object.values(store.manual).filter(Boolean).length+' / '+manualTotal+' 항목 확인';
+}
+
+function renderAll(){renderReport();}
+
+/* ───────── 이벤트 ───────── */
+async function handleFiles(files){
+  const list=[...files].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');
+  if(!list.length){alert('PDF 파일을 선택해 주세요. (제출 형식은 PDF입니다)');return;}
+  $('#results').innerHTML='';$('#results').append(el('div',{class:'card'},'점검 중입니다…'));
+  results=[];cur=0;
+  for(const f of list){
+    const A=await analyzePdf(f);
+    const rr={A,groups:runChecks(A),sum:summarize(A),confirmed:new Set()};applySavedSum(rr);results.push(rr);
+  }
+  renderResults();
+}
+const drop=$('#drop'),fileIn=$('#file');
+drop.addEventListener('click',()=>fileIn.click());
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click();}});
+fileIn.addEventListener('change',()=>{if(fileIn.files.length)handleFiles(fileIn.files);fileIn.value='';});
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length)handleFiles(e.dataTransfer.files);});
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());
+
+$$('nav button').forEach(b=>b.addEventListener('click',()=>{
+  $$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $$('.panel').forEach(p=>p.classList.toggle('hidden',p.id!=='p-'+b.dataset.tab));
+  if(b.dataset.tab==='report')renderReport();
+}));
+
+const fnUpd=()=>{const v=`${$('#fnSubj').value.trim()}주제탐구보고서_${$('#fnId').value.trim()}${$('#fnName').value.trim()}.pdf`.replace(/\s/g,'');$('#fnOut').textContent=v;return v;};
+['#fnSubj','#fnId','#fnName'].forEach(s=>$(s).addEventListener('input',fnUpd));fnUpd();
+$('#fnCopy').addEventListener('click',e=>copyText(fnUpd(),e.target));
+$('#mreset').addEventListener('click',()=>{if(confirm('직접 점검 체크를 모두 해제할까요?')){store.manual={};save();renderManual();renderReport();}});
+$('#rCopy').addEventListener('click',e=>copyText($('#reportText').value,e.target));
+$('#rPrint').addEventListener('click',()=>window.print());
+$('#rTsv').addEventListener('click',e=>{
+  if(!results.length){alert('먼저 PDF를 점검해 주세요.');return;}
+  const rows=[['파일명','쪽수','본문pt','통과','확인 필요','미흡','미흡·확인 필요 항목']];
+  results.forEach(r=>{const s=tally(r),p=[];r.groups.forEach(g=>g.items.forEach(i=>{if((i.status==='bad'||i.status==='warn')&&!r.confirmed.has(i.id))p.push(i.label);}));
+    rows.push([r.A.name,r.A.pages,r.A.bodySize||'',s.ok,s.warn,s.bad,p.join(' / ')]);});
+  copyText(rows.map(r=>r.join('\t')).join('\n'),e.target);
+});
+
+renderManual();renderGuide();renderReport();
+window.__checker={summarize,runChecks,splitSections,tally}; // 점검용
+</script>
+</body>
+</html>
