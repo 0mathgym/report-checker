@@ -62,6 +62,35 @@ ul{margin:6px 0;padding-left:20px}
 textarea{width:100%;min-height:230px;border:1px solid #c7ccdd;border-radius:8px;padding:10px;font:13.5px/1.6 "Malgun Gothic",monospace}
 .hidden{display:none}
 #sumCard{border:1px solid var(--line);padding:14px 20px}
+/* ── PDF 위 형광펜 보기 ── */
+.vwrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.vpage{flex:1 1 480px;min-width:0}
+.vside{flex:1 1 260px;min-width:240px;max-height:82vh;overflow:auto;position:sticky;top:8px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fcfcfe}
+.vside h4{margin:10px 0 4px;font-size:13px;color:var(--sub)}
+.pagebox{position:relative;isolation:isolate;border:1px solid #c9cee0;background:#fff;line-height:0;margin:0 auto;box-shadow:0 1px 6px #0002}
+.pagebox canvas{display:block;width:100%;height:auto}
+.ov{position:absolute;inset:0;line-height:1.3}
+.hl{position:absolute;border-radius:2px;cursor:pointer;mix-blend-mode:multiply}
+.hl.ok{background:rgba(52,199,120,.40)} .hl.warn{background:rgba(255,214,0,.55)} .hl.bad{background:rgba(255,80,80,.45)}
+.hl.anchor{background:transparent!important;outline:2px dashed;outline-offset:1px;mix-blend-mode:normal}
+.hl.anchor.ok{outline-color:#14a05a} .hl.anchor.warn{outline-color:#d99a00} .hl.anchor.bad{outline-color:#e03a2f}
+.hl.sel{outline:3px solid #3b5bdb;outline-offset:1px;z-index:2;mix-blend-mode:normal}
+.hl.sel.ok{background:rgba(52,199,120,.40)} .hl.sel.warn{background:rgba(255,214,0,.55)} .hl.sel.bad{background:rgba(255,80,80,.45)}
+.hl.sel.anchor{background:transparent}
+.pnotes{position:absolute;left:6px;right:6px;top:6px;display:flex;flex-direction:column;gap:4px;z-index:3;pointer-events:none}
+.pn{pointer-events:auto;cursor:pointer;font-size:12.5px;padding:3px 8px;border-radius:6px;border:1px solid;background:#fff}
+.pn.ok{background:var(--ok-bg);color:var(--ok);border-color:#9bd5b4} .pn.warn{background:var(--warn-bg);color:var(--warn);border-color:#f0cf7a} .pn.bad{background:var(--bad-bg);color:var(--bad);border-color:#f2a9a1}
+.pn.sel{outline:3px solid #3b5bdb}
+.srow{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
+.srow:hover{background:var(--accent-bg)} .srow.sel{background:var(--accent-bg);outline:2px solid #8aa0ff}
+.srow small{grid-column:2;color:var(--sub)}
+.srow .pill{align-self:start}
+.vinfo{margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--accent-bg);font-size:13.5px}
+.legend{display:inline-flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px}
+.legend label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.sw{display:inline-block;width:16px;height:11px;border-radius:2px}
+.sw.ok{background:rgba(52,199,120,.6)} .sw.warn{background:rgba(255,214,0,.8)} .sw.bad{background:rgba(255,80,80,.7)}
+select{border:1px solid #c7ccdd;border-radius:8px;padding:6px 8px;font:inherit;background:#fff}
 @media print{
   header,nav,.noprint,.btn{display:none!important} body{background:#fff}
   .panel{display:none!important} #p-report{display:block!important} .card{border:0;padding:0}
@@ -93,7 +122,7 @@ textarea{width:100%;min-height:230px;border:1px solid #c7ccdd;border-radius:8px;
       <span class="muted">여러 파일을 한 번에 올릴 수도 있습니다 (교사용 일괄 점검)</span>
     </div>
     <input type="file" id="file" accept=".pdf,application/pdf" multiple class="hidden">
-    <p class="muted" style="margin:10px 0 0">자동 점검은 글자(텍스트) 기반의 <b>참고용 판독</b>입니다. 판독이 어려운 항목은 “확인 필요”로 표시되니 직접 확인해 주세요. 스캔본·사진 PDF는 글자를 읽을 수 없습니다.</p>
+    <p class="muted" style="margin:10px 0 0">자동 점검은 글자(텍스트) 기반의 <b>참고용 판독</b>입니다. 점검 뒤 ④ 탭에서 PDF 위에 <b>형광펜 표시</b>로 확인할 수 있습니다. 판독이 어려운 항목은 “확인 필요”로 표시되니 직접 확인해 주세요. 스캔본·사진 PDF는 글자를 읽을 수 없습니다.</p>
   </div>
 
   <div class="card noprint">
@@ -138,6 +167,32 @@ textarea{width:100%;min-height:230px;border:1px solid #c7ccdd;border-radius:8px;
       <button class="btn" id="rCopy">요약 복사</button>
       <button class="btn ghost" id="rTsv">전체 파일 결과표 복사(엑셀용)</button>
       <button class="btn ghost" id="rPrint">인쇄 / PDF로 저장</button>
+    </div>
+  </div>
+  <div class="card noprint" id="viewerCard">
+    <h2>PDF 위에서 점검 결과 보기 <span class="muted" style="font-weight:400">(형광펜 표시)</span></h2>
+    <p class="muted" style="margin:0 0 8px">점검 항목이 판단의 근거로 삼은 글자에 형광펜을 칠해 보여 줍니다. 형광펜이나 오른쪽 목록을 누르면 설명이 나옵니다. 칠할 글자가 없는 “빠진 항목”은 점선 상자나 쪽 위쪽 메모로 표시합니다.</p>
+    <div id="vEmpty" class="muted">① 탭에서 PDF를 먼저 점검해 주세요.</div>
+    <div id="vBody" class="hidden">
+      <div class="row" style="margin-bottom:6px">
+        <select id="vFile" aria-label="점검한 파일"></select>
+        <button class="btn ghost small" id="vPrev" aria-label="이전 쪽">◀</button>
+        <select id="vPage" aria-label="쪽 선택"></select>
+        <button class="btn ghost small" id="vNext" aria-label="다음 쪽">▶</button>
+        <button class="btn small" id="vSave">주석 달린 PDF 저장</button>
+      </div>
+      <div class="legend" style="margin-bottom:4px">
+        <label><input type="checkbox" id="vfok" checked><i class="sw ok"></i>통과</label>
+        <label><input type="checkbox" id="vfwarn" checked><i class="sw warn"></i>확인 필요</label>
+        <label><input type="checkbox" id="vfbad" checked><i class="sw bad"></i>미흡</label>
+        <span class="muted">· 점선 상자 = 해당 항목이 보이지 않아 제목 줄에 표시한 것</span>
+      </div>
+      <div id="vInfo" class="vinfo hidden"></div>
+      <div id="vMsg" class="muted hidden" style="margin:6px 0"></div>
+      <div class="vwrap">
+        <div class="vpage"><div class="pagebox" id="pagebox"><canvas id="vCanvas" width="10" height="10"></canvas><div class="ov" id="vOv"></div></div></div>
+        <div class="vside" id="vSide"></div>
+      </div>
     </div>
   </div>
 </section>
@@ -203,6 +258,7 @@ initEngine().then(n=>{
 async function analyzePdf(file){
   const A={name:file.name,size:file.size,pages:0,pagesEstimated:false,lines:[],text:'',textOk:false,bodySize:0,meta:{},engine:false,error:null};
   const buf=await file.arrayBuffer();
+  A.buf=buf.slice(0); // 화면 표시·주석 저장용 원본 복사본
   const eng=await initEngine();
   if(!eng){ // 엔진이 없을 때: 원시 바이트에서 쪽수 추정
     const raw=new TextDecoder('latin1').decode(new Uint8Array(buf));
@@ -224,13 +280,14 @@ async function analyzePdf(file){
         if(n){const sz=Math.round(h*2)/2;sizes[sz]=(sizes[sz]||0)+n;}
         if(cur===null||Math.abs(y-lastY)>h*0.5){
           if(cur!==null&&cur.t.trim())A.lines.push(cur);
-          cur={t:'',p};
+          cur={t:'',p,segs:[]};
         }else if(x-lastEnd>h*0.25&&!/^\s/.test(it.str)&&!/\s$/.test(cur.t)){cur.t+=' ';}
+        cur.segs.push({o:cur.t.length,n:it.str.length,s:it.str,x,w:it.width||h*0.6*it.str.length,y,h});
         cur.t+=it.str;lastY=y;lastEnd=x+(it.width||0);
       }
       if(cur&&cur.t.trim())A.lines.push(cur);
     }
-    A.lines.forEach(l=>l.t=l.t.replace(/\s+/g,' ').trim());
+    A.lines.forEach(normLine);
     A.text=A.lines.map(l=>l.t).join('\n');
     A.textOk=A.text.replace(/\s/g,'').length>=200;
     let best=0,bc=0;for(const s in sizes){if(sizes[s]>bc){bc=sizes[s];best=+s;}}
@@ -264,13 +321,172 @@ function splitSections(lines){
     if(idx>=0)found[s.k]=idx;
   });
   const order=Object.entries(found).sort((a,b)=>a[1]-b[1]);
-  const body={};
+  const body={},rng={};
   order.forEach(([k,i],n)=>{
     const end=n+1<order.length?order[n+1][1]:lines.length;
-    body[k]=lines.slice(i+1,end).map(l=>l.t).join('\n');
+    body[k]=lines.slice(i+1,end).map(l=>l.t).join('\n');rng[k]=[i+1,end];
   });
   const first=order.length?order[0][1]:Math.min(lines.length,10);
-  return {found,body,order:order.map(o=>o[0]),pre:lines.slice(0,first).map(l=>l.t)};
+  return {found,body,rng,order:order.map(o=>o[0]),pre:lines.slice(0,first).map(l=>l.t)};
+}
+
+/* ───────── 근거 위치 계산 (형광펜용) ───────── */
+// 줄(line) 안의 글자 범위 [a,b)를 PDF 좌표(사각형 목록)로 바꿉니다.
+function normLine(l){
+  const raw=l.t;let out='';const map=[];let prevSp=true;
+  for(let i=0;i<raw.length;i++){
+    if(/\s/.test(raw[i])){if(!prevSp){out+=' ';map.push(i);prevSp=true;}}
+    else{out+=raw[i];map.push(i);prevSp=false;}
+  }
+  if(out.endsWith(' ')){out=out.slice(0,-1);map.pop();}
+  l.t=out;l.map=map;
+}
+const _cw=ch=>/[ᄀ-ᇿ㄰-㆏가-힯　-鿿＀-￯]/.test(ch)?1:(/\s/.test(ch)?0.3:0.55);
+function segCum(sg){
+  if(sg._cum)return sg._cum;
+  const c=[0];for(let i=0;i<sg.n;i++)c.push(c[i]+_cw(sg.s[i]));
+  return sg._cum=c;
+}
+function lineRects(l,a,b){
+  const by=new Map();
+  for(let i=a;i<b&&i<l.map.length;i++){
+    const r=l.map[i];let si=-1;
+    for(let s=0;s<l.segs.length;s++){const sg=l.segs[s];if(r>=sg.o&&r<sg.o+sg.n){si=s;break;}}
+    if(si<0)continue;
+    const k=r-l.segs[si].o,e=by.get(si);
+    if(!e)by.set(si,{k0:k,k1:k+1});else{e.k0=Math.min(e.k0,k);e.k1=Math.max(e.k1,k+1);}
+  }
+  const rs=[];
+  for(const [si,e] of by){
+    const sg=l.segs[si],c=segCum(sg),tot=c[sg.n]||1;
+    const x0=sg.x+sg.w*c[e.k0]/tot,x1=sg.x+sg.w*c[e.k1]/tot;
+    rs.push({x0,x1:Math.max(x1,x0+sg.h*0.4),y0:sg.y-0.22*sg.h,y1:sg.y+0.92*sg.h});
+  }
+  rs.sort((p,q)=>p.x0-q.x0);
+  const out=[];
+  for(const r of rs){
+    const L=out[out.length-1];
+    if(L&&Math.abs(L.y0-r.y0)<1.5&&r.x0-L.x1<(r.y1-r.y0)*0.8){L.x1=Math.max(L.x1,r.x1);L.y1=Math.max(L.y1,r.y1);}
+    else out.push(Object.assign({},r));
+  }
+  return out;
+}
+
+// 각 점검 항목(i.ev)에 “어디를 보고 판단했는지” 위치를 붙입니다.
+function attachEvidence(A,S,G,X){
+  const L=A.lines,T=A.textOk,by={};
+  G.forEach(g=>g.items.forEach(i=>by[i.id]=i));
+  const secName=k=>{const s=SECS.find(x=>x.k===k);return s?`${s.no}. ${s.name}`:k;};
+  const add=(id,ev)=>{const i=by[id];if(!i)return;(i.ev=i.ev||[]).push(ev);};
+  const hit=(id,li,a,b,o)=>{const l=L[li];if(!l)return;if(a==null){a=0;b=l.t.length;}
+    const rects=lineRects(l,a,b);if(rects.length)add(id,Object.assign({p:l.p,rects},o||{}));};
+  const note=(id,p,text,o)=>add(id,Object.assign({p,pnote:true,text,rects:[]},o||{}));
+  const anchor=(id,k,msg)=>{
+    if(k in S.found)hit(id,S.found[k],null,null,{anchor:true,text:msg});
+    else note(id,1,msg||('“'+secName(k)+'” 항목을 찾지 못했습니다.'));
+  };
+  const find=(range,re,max)=>{
+    const g=new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g'),out=[];
+    for(let li=range[0];li<range[1]&&out.length<max;li++){
+      const t=L[li].t;g.lastIndex=0;let m;
+      while((m=g.exec(t))&&out.length<max){if(!m[0]){g.lastIndex++;continue;}out.push({li,a:m.index,b:m.index+m[0].length,s:m[0]});}
+    }
+    return out;
+  };
+  const R=k=>S.rng[k]||[0,0];
+
+  /* 쪽수·글자 크기·작성 도구: 글자 위치가 없으므로 첫 쪽 위쪽 메모로 */
+  ['g-pages','g-font','g-tool'].forEach(id=>{const i=by[id];if(i&&(i.status==='bad'||i.status==='warn')&&i.detail)note(id,1,i.detail);});
+
+  if(!T)return;
+
+  /* 구성: 찾은 제목 줄을 초록으로, 빠진 항목은 메모로 */
+  const req=SECS.filter(s=>!s.optional);
+  req.forEach(s=>{if(s.k in S.found)hit('s-all',S.found[s.k],null,null,{st:'ok',text:`“${secName(s.k)}” 항목을 찾았습니다.`});});
+  if(by['s-all']&&by['s-all'].status==='bad')note('s-all',1,by['s-all'].detail);
+  if(by['s-order']&&by['s-order'].status==='warn')S.order.forEach(k=>{if(req.some(s=>s.k===k))hit('s-order',S.found[k],null,null,{text:`“${secName(k)}” 위치 — 순서 확인`});});
+  const first=S.order.length?S.found[S.order[0]]:Math.min(L.length,10);
+  const tIdx=L.slice(0,first).findIndex(l=>l.t.length>=4&&!/\b\d{4,5}\b/.test(l.t));
+  const lim=Math.min(L.length,Math.max(first,12));
+  let iIdx=-1;for(let n=0;n<lim;n++){if(/\b\d{4,5}\b/.test(L[n].t)&&/[가-힣]{2,4}/.test(L[n].t)){iIdx=n;break;}}
+  if(tIdx>=0)hit('s-head',tIdx,null,null,{text:'제목으로 인식한 줄'});
+  if(iIdx>=0)hit('s-head',iIdx,null,null,{text:'학번·이름으로 인식한 줄'});
+  if(by['s-head']&&by['s-head'].status==='warn'&&(tIdx<0||iIdx<0))note('s-head',1,by['s-head'].detail);
+
+  /* “이런 표현이 있어야 한다”형 항목: 있으면 초록, 부분적이면 노랑, 없으면 제목 줄에 점선 */
+  const need={
+    'm-unit':['motive',/단원|개념|공식|정리|수업/],
+    'p-pre':['process',/선행|문헌|논문|통계자료|공공데이터|통계청|자료\s*조사|RISS|디비피아|연구에\s*따르면/],
+    'p-model':['process',/모델링|가정|대입|계산/],
+    'p-math':['process',new RegExp(MATHTERMS.join('|'))],
+    'p-res':['process',/표\s*\d|<\s*표|\[\s*표|그래프|그림\s*\d|<\s*그림|\[\s*그림|Table|Figure/i],
+    'p-axis':['process',/가로축|세로축|[xyXY]\s*축|단위/],
+    'p-exp':['process',/실험|관찰|측정|준비/],
+    'c-ans':['concl',/답|해소|결론적으로|알\s*수\s*있었|확인할\s*수|나타났|밝혀|의문|질문|궁금/],
+    'r-new':['reflect',/새롭게|알게\s*되|배웠|깨달|이해하게/],
+    'r-lim':['reflect',/제약|아쉬|부족|어려웠|어려움/],
+    'r-model':['reflect',/한계|단순화|가정과?\s*(달리|다르)|현실과|오차|실제와/],
+    'r-next':['reflect',/더\s*공부|심화|후속|앞으로|다음|대학|공부하고\s*싶|탐구해\s*보고\s*싶|탐구하고\s*싶|배우고\s*싶|연구하고\s*싶/]
+  };
+  for(const id in need){
+    const i=by[id];if(!i||i.status==='na')continue;
+    const [k,re]=need[id];
+    if(!(k in S.found)){if(i.status!=='ok')note(id,1,'“'+secName(k)+'” 항목을 찾지 못해 위치를 표시할 수 없습니다.');continue;}
+    if(i.status==='bad'){anchor(id,k,i.detail);continue;}
+    const ms=find(R(k),re,i.status==='ok'?3:6);
+    if(ms.length)ms.forEach(m=>hit(id,m.li,m.a,m.b,{text:'“'+m.s+'”'}));
+    else anchor(id,k,i.detail);
+  }
+  /* 핵심 탐구 질문 줄 */
+  if(by['m-q']){
+    if(by['m-q'].status==='ok'){const ms=find(R('motive'),/핵심\s*탐구\s*질문/,1);if(ms[0])hit('m-q',ms[0].li,null,null,{text:'핵심 탐구 질문 줄'});}
+    else if(by['m-q'].status!=='na')anchor('m-q','motive',by['m-q'].detail);
+  }
+
+  /* “이런 표현은 피하라”형 항목: 걸린 문구를 칠함 */
+  const avoid={
+    'm-bad':['motive',/실생활에?[^.\n]{0,12}(쓰이|활용|사용)[^.\n]{0,10}궁금|관심이\s*있어서|단순히\s*궁금/],
+    'c-bad':['concl',/실생활에?\s*(많이\s*)?활용된다는\s*것/]
+  };
+  for(const id in avoid){
+    const i=by[id];if(!i||i.status!=='warn')continue;
+    const [k,re]=avoid[id],ms=find(R(k),re,4);
+    if(ms.length)ms.forEach(m=>hit(id,m.li,m.a,m.b,{text:i.detail}));else anchor(id,k,i.detail);
+  }
+
+  /* 결론의 수치 */
+  const ci=by['c-num'];
+  if(ci&&ci.status!=='na'){
+    const ex=new Set(X.extra),nums=[];
+    for(let li=R('concl')[0];li<R('concl')[1];li++){
+      const re=/\d+(?:,\d{3})*(?:\.\d+)?%?/g;let m;
+      while((m=re.exec(L[li].t))){const v=m[0].replace(/[,%]/g,'');if(/^(19|20)\d\d$/.test(v))continue;if(v.includes('.')||v.length>=2)nums.push({li,a:m.index,b:m.index+m[0].length,v});}
+    }
+    if(ci.status==='warn'&&ex.size){nums.filter(n=>ex.has(n.v)).forEach(n=>hit('c-num',n.li,n.a,n.b,{text:'과정에 없는 숫자 '+n.v}));}
+    else if(ci.status==='ok')nums.slice(0,8).forEach(n=>hit('c-num',n.li,n.a,n.b,{text:'과정에 나온 값 '+n.v}));
+    else anchor('c-num','concl',ci.detail);
+  }
+  if(by['r-len']&&by['r-len'].status==='warn')anchor('r-len','reflect',by['r-len'].detail);
+
+  /* 출처 */
+  const oh=by['o-has'];
+  if(oh&&oh.status!=='na')anchor('o-has','source',oh.detail);
+  const of=by['o-fmt'];
+  if(of&&of.status!=='na'){
+    if(of.status==='bad')anchor('o-fmt','source',of.detail);
+    else{for(let li=R('source')[0];li<Math.min(R('source')[1],R('source')[0]+30);li++)hit('o-fmt',li,null,null,{text:of.detail});}
+  }
+  const oc=by['o-cite'];
+  if(oc){
+    const rng=[];Object.keys(S.rng).forEach(k=>{if(k!=='source'&&k!=='feedback')rng.push(S.rng[k]);});
+    const ms=[];rng.forEach(r=>ms.push(...find(r,/[가-힣A-Za-z]{2,}\s*\(\s*(19|20)\d\d\s*\)/,6)));
+    if(oc.status==='ok')ms.slice(0,6).forEach(m=>hit('o-cite',m.li,m.a,m.b,{text:'본문 인용'}));
+    else anchor('o-cite','source',oc.detail);
+  }
+  const oa=by['o-ai'];
+  if(oa&&oa.status!=='na'){find([0,L.length],AIRE,12).forEach(m=>hit('o-ai',m.li,m.a,m.b,{text:'AI 언급 “'+m.s+'”'}));}
+  const ofb=by['f-fb'];
+  if(ofb&&ofb.status==='ok')anchor('f-fb','feedback','피드백 및 수정 내용 항목이 있습니다.');
 }
 
 /* ───────── 점검 항목 ───────── */
@@ -283,7 +499,7 @@ function runChecks(A){
   const G=[];const add=(id,title,items)=>G.push({id,title,items});
   const noText=()=>WARN('PDF에서 글자를 읽지 못했습니다(스캔·이미지 PDF이거나 엔진 없음). ②번 탭에서 직접 확인하세요.');
   const T=A.textOk;
-  const S=T?splitSections(A.lines):{found:{},body:{},order:[],pre:[]};
+  const S=T?splitSections(A.lines):{found:{},body:{},rng:{},order:[],pre:[]};
   const B=k=>S.body[k]||'';
 
   /* 0. 제출 형식 */
@@ -405,6 +621,7 @@ function runChecks(A){
   /* 선택 */
   add('f','선택·안내',[{id:'f-fb',label:'[피드백 및 수정 내용] 항목',tip:'교사 피드백 후 수정이 필요하므로 수정 내용을 기록합니다. 1차 제출에서는 없어도 됩니다.',
     ...(!T?NA():('feedback' in S.found?OK('항목 있음'):NA('없음 (피드백을 받은 뒤 추가)'))) }]);
+  attachEvidence(A,S,G,{extra,missing,inOrder});
   return G;
 }
 
@@ -596,7 +813,8 @@ function renderResults(){
         el('span',{class:'lbl'},i.label),
         (i.status==='warn'||i.status==='bad')?el('label',{class:'cf noprint'},el('input',{type:'checkbox',checked:conf,onchange:e=>{e.target.checked?r.confirmed.add(i.id):r.confirmed.delete(i.id);renderResults();renderReport();}}),' 확인함'):el('span'),
         i.detail&&el('div',{class:'det'},i.detail),
-        i.tip&&(i.status!=='ok')&&el('div',{class:'tip'},'💡 '+i.tip));
+        i.tip&&(i.status!=='ok')&&el('div',{class:'tip'},'💡 '+i.tip),
+        (i.ev&&i.ev.length)?el('button',{class:'btn ghost small noprint',style:'grid-column:2;justify-self:start',onclick:()=>gotoViewer(i.id)},'📍 PDF에서 위치 보기'):null);
       c.append(row);
     });
     box.append(c);
@@ -646,9 +864,181 @@ function reportOf(r){
 }
 function renderReport(){
   $('#reportText').value=results.length?reportOf(results[cur]):'① 탭에서 PDF를 먼저 점검해 주세요.\n\n직접 점검 현황: '+Object.values(store.manual).filter(Boolean).length+' / '+manualTotal+' 항목 확인';
+  if(!$('#p-report').classList.contains('hidden'))refreshViewer();
 }
 
 function renderAll(){renderReport();}
+
+/* ───────── PDF 위 형광펜 보기 (④ 탭) ───────── */
+const V={ri:-1,page:1,sel:null,token:0,vp:null,filter:{ok:true,warn:true,bad:true},pending:null};
+const est=(r,i)=>r.confirmed.has(i.id)&&(i.status==='warn'||i.status==='bad')?'ok':i.status;
+// 화면에 보여 줄 표시 목록 (필터 적용)
+function visEvs(r){
+  const out=[];
+  r.groups.forEach(g=>g.items.forEach(i=>(i.ev||[]).forEach(e=>{
+    const st=e.st==='ok'?'ok':est(r,i);
+    if(st==='na'||!V.filter[st])return;
+    out.push({i,e,st});
+  })));
+  const rk={ok:0,warn:1,bad:2};
+  return out.sort((x,y)=>rk[x.st]-rk[y.st]); // 미흡이 맨 위에 그려지도록
+}
+async function getDoc(r){
+  if(!r.doc)r.doc=await pdfjsLib.getDocument({data:r.A.buf.slice(0)}).promise;
+  return r.doc;
+}
+function vMsg(t){const m=$('#vMsg');m.textContent=t||'';m.classList.toggle('hidden',!t);}
+
+async function refreshViewer(){
+  const empty=$('#vEmpty'),body=$('#vBody');
+  if(!results.length){empty.classList.remove('hidden');body.classList.add('hidden');return;}
+  empty.classList.add('hidden');body.classList.remove('hidden');
+  const r=results[cur];
+  if(V.ri!==cur){V.ri=cur;V.page=1;V.sel=null;V.vp=null;}
+  const fs=$('#vFile');fs.innerHTML='';
+  results.forEach((x,n)=>fs.append(el('option',{value:n,selected:n===cur},x.A.name)));
+  fs.classList.toggle('hidden',results.length<2);
+  if(V.pending){
+    const it=findItem(r,V.pending);V.pending=null;
+    if(it){V.sel=it.id;const ev=(it.ev||[])[0];if(ev)V.page=ev.p;}
+  }
+  if(!r.A.engine){vMsg('PDF 엔진을 불러오지 못해 쪽 화면을 그릴 수 없습니다. 인터넷에 연결한 뒤 새로고침해 주세요.');$('#pagebox').classList.add('hidden');}
+  else{$('#pagebox').classList.remove('hidden');
+    vMsg(r.A.textOk?'':'이 PDF는 글자를 읽을 수 없어(스캔·사진 PDF) 글자 위에 형광펜을 칠할 수 없습니다. 쪽수·작성 도구 같은 항목만 위쪽 메모로 표시됩니다.');}
+  drawControls();drawSide();drawInfo();
+  if(r.A.engine)await drawPage();
+}
+function findItem(r,id){let f=null;r.groups.forEach(g=>g.items.forEach(i=>{if(i.id===id)f=i;}));return f;}
+
+function drawControls(){
+  const r=results[cur],sel=$('#vPage');sel.innerHTML='';
+  const cnt={};visEvs(r).forEach(({e})=>{cnt[e.p]=(cnt[e.p]||0)+1;});
+  for(let p=1;p<=r.A.pages;p++)sel.append(el('option',{value:p,selected:p===V.page},`${p}쪽`+(cnt[p]?` · 표시 ${cnt[p]}`:'')));
+  $('#vPrev').disabled=V.page<=1;$('#vNext').disabled=V.page>=r.A.pages;
+}
+async function drawPage(){
+  const my=++V.token,r=results[cur];
+  try{
+    const doc=await getDoc(r),page=await doc.getPage(V.page);
+    const box=$('#pagebox'),cssW=Math.max(280,Math.min(box.parentElement.clientWidth||640,780));
+    const sc=cssW/page.getViewport({scale:1}).width,dpr=Math.min(2,window.devicePixelRatio||1);
+    const vp=page.getViewport({scale:sc}),vpR=page.getViewport({scale:sc*dpr});
+    const c2=document.createElement('canvas');c2.width=Math.floor(vpR.width);c2.height=Math.floor(vpR.height);
+    await page.render({canvasContext:c2.getContext('2d'),viewport:vpR}).promise;
+    if(my!==V.token)return;
+    const cv=$('#vCanvas');cv.width=c2.width;cv.height=c2.height;cv.getContext('2d').drawImage(c2,0,0);
+    box.style.width=cssW+'px';
+    V.vp=vp;drawOverlay();
+  }catch(e){if(my===V.token)vMsg('쪽을 그리는 중 오류: '+(e.message||e));}
+}
+function tipOf(i,e,st){return `${LBL[st]} ${i.label}`+(e.text?`\n${e.text}`:i.detail?`\n${i.detail}`:'');}
+function drawOverlay(){
+  const r=results[cur],ov=$('#vOv');ov.innerHTML='';
+  if(!V.vp)return;
+  const vp=V.vp,notes=el('div',{class:'pnotes'});
+  visEvs(r).forEach(({i,e,st})=>{
+    if(e.p!==V.page)return;
+    const on=V.sel===i.id?' sel':'';
+    if(e.pnote){notes.append(el('div',{class:'pn '+st+on,title:tipOf(i,e,st),onclick:()=>selectItem(i.id)},`${LBL[st]} ${i.label}${e.text?' — '+e.text:''}`));return;}
+    e.rects.forEach(rc=>{
+      const pad=1.2,[a,b,c,d]=vp.convertToViewportRectangle([rc.x0-pad,rc.y0-pad,rc.x1+pad,rc.y1+pad]);
+      const Lf=Math.min(a,c),Tp=Math.min(b,d),W=Math.abs(c-a),H=Math.abs(d-b);
+      ov.append(el('div',{class:'hl '+st+(e.anchor?' anchor':'')+on,'data-id':i.id,title:tipOf(i,e,st),
+        style:`left:${Lf/vp.width*100}%;top:${Tp/vp.height*100}%;width:${W/vp.width*100}%;height:${H/vp.height*100}%`,
+        onclick:()=>selectItem(i.id)}));
+    });
+  });
+  if(notes.childNodes.length)ov.append(notes);
+}
+function drawInfo(){
+  const r=results[cur],box=$('#vInfo');box.innerHTML='';
+  const it=V.sel&&findItem(r,V.sel);
+  box.classList.toggle('hidden',!it);if(!it)return;
+  const st=est(r,it),conf=r.confirmed.has(it.id);
+  box.append(el('div',null,el('span',{class:'pill '+st},conf&&it.status!=='ok'?'✔ 확인함':LBL[st]),' ',el('b',null,it.label)),
+    it.detail&&el('div',{class:'muted',style:'margin-top:3px'},it.detail),
+    it.tip&&it.status!=='ok'&&el('div',{style:'margin-top:3px;font-size:13px;color:#3f4a75'},'💡 '+it.tip),
+    (it.status==='warn'||it.status==='bad')&&el('label',{class:'cf',style:'display:block;margin-top:4px;font-size:13px'},
+      el('input',{type:'checkbox',checked:conf,onchange:e=>{e.target.checked?r.confirmed.add(it.id):r.confirmed.delete(it.id);renderResults();renderReport();}}),' 직접 확인했음 (통과로 집계)'));
+}
+function selectItem(id){
+  V.sel=V.sel===id?null:id;
+  drawOverlay();drawSide();drawInfo();
+  if(V.sel){const h=$(`.hl[data-id="${CSS.escape(id)}"]`,$('#vOv'));if(h&&h.scrollIntoView)h.scrollIntoView({block:'nearest',behavior:'smooth'});}
+}
+async function jumpItem(id){
+  const r=results[cur],pages=[...new Set(visEvs(r).filter(x=>x.i.id===id).map(x=>x.e.p))].sort((a,b)=>a-b);
+  if(pages.length&&!pages.includes(V.page)){V.page=pages[0];drawControls();await drawPage();}
+  V.sel=null;selectItem(id);
+}
+function drawSide(){
+  const r=results[cur],box=$('#vSide');box.innerHTML='';
+  const vis=visEvs(r),withEv=new Set(vis.map(x=>x.i.id));
+  let any=false;
+  r.groups.forEach(g=>{
+    const rows=g.items.filter(i=>withEv.has(i.id));if(!rows.length)return;
+    any=true;box.append(el('h4',null,g.title));
+    rows.forEach(i=>{
+      const st=est(r,i),pg=[...new Set(vis.filter(x=>x.i.id===i.id).map(x=>x.e.p))].sort((a,b)=>a-b);
+      box.append(el('div',{class:'srow'+(V.sel===i.id?' sel':''),tabindex:0,onclick:()=>jumpItem(i.id),onkeydown:e=>{if(e.key==='Enter')jumpItem(i.id);}},
+        el('span',{class:'pill '+st},LBL[st]),el('span',{class:'lbl'},i.label),el('small',null,pg.map(p=>p+'쪽').join(', '))));
+    });
+  });
+  if(!any)box.append(el('p',{class:'muted'},'표시할 항목이 없습니다. 위의 색 필터를 확인해 주세요.'));
+  // 위치로 표시할 수 없는 항목
+  const nopos=[];r.groups.forEach(g=>g.items.forEach(i=>{const st=est(r,i);if((st==='warn'||st==='bad')&&!(i.ev&&i.ev.length))nopos.push([i,st]);}));
+  if(nopos.length){
+    box.append(el('h4',null,'위치를 표시할 수 없는 항목'));
+    nopos.forEach(([i,st])=>box.append(el('div',{class:'srow',style:'cursor:default'},el('span',{class:'pill '+st},LBL[st]),el('span',{class:'lbl'},i.label),i.detail&&el('small',null,i.detail))));
+  }
+}
+function setPage(p){const r=results[cur];p=Math.max(1,Math.min(r.A.pages,p));if(p===V.page)return;V.page=p;drawControls();drawPage();}
+
+/* ───────── 주석 달린 PDF 저장 (pdf-lib) ───────── */
+const LIBSRC=['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
+async function loadPdfLib(){
+  if(window.PDFLib)return true;
+  for(const s of LIBSRC){try{await loadScript(s);if(window.PDFLib)return true;}catch(e){}}
+  return false;
+}
+async function savedAnnotated(btn){
+  const r=results[cur];if(!r)return;
+  const old=btn.textContent;btn.disabled=true;btn.textContent='만드는 중…';
+  try{
+    if(!await loadPdfLib())throw new Error('PDF 저장 도구(pdf-lib)를 인터넷에서 불러오지 못했습니다.');
+    const {PDFDocument,PDFHexString}=PDFLib;
+    const pdf=await PDFDocument.load(r.A.buf.slice(0),{ignoreEncryption:true,updateMetadata:false});
+    const ctx=pdf.context,pages=pdf.getPages();
+    const COL={ok:[0.2,0.78,0.45],warn:[1,0.84,0],bad:[1,0.33,0.33]};
+    const who=PDFHexString.fromText('주제 탐구 보고서 점검기');
+    const push=(pi,dict)=>{const pg=pages[pi-1];if(!pg)return;pg.node.addAnnot(ctx.register(ctx.obj(dict)));};
+    const nNote={};let count=0;
+    visEvs(r).forEach(({i,e,st})=>{
+      const txt=`[${LBL[st].replace(/^\S+\s/,'')}] ${i.label}`+(e.text?`\n${e.text}`:'')+(i.detail&&i.detail!==e.text?`\n${i.detail}`:'')+(i.tip&&st!=='ok'?`\n💡 ${i.tip}`:'');
+      if(e.pnote){
+        const pg=pages[e.p-1];if(!pg)return;const n=nNote[e.p]=(nNote[e.p]||0)+1,{height}=pg.getSize(),y=height-24-(n-1)*22;
+        push(e.p,{Type:'Annot',Subtype:'Text',Rect:[14,y,32,y+18],Contents:PDFHexString.fromText(txt),T:who,Name:'Comment',C:COL[st],F:4});count++;return;
+      }
+      if(!e.rects.length)return;
+      const q=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+      e.rects.forEach(rc=>{q.push(rc.x0,rc.y1,rc.x1,rc.y1,rc.x0,rc.y0,rc.x1,rc.y0);x0=Math.min(x0,rc.x0);y0=Math.min(y0,rc.y0);x1=Math.max(x1,rc.x1);y1=Math.max(y1,rc.y1);});
+      push(e.p,{Type:'Annot',Subtype:'Highlight',Rect:[x0,y0,x1,y1],QuadPoints:q,C:COL[st],CA:0.4,F:4,Contents:PDFHexString.fromText(txt),T:who});count++;
+    });
+    const bytes=await pdf.save();
+    const a=el('a',{href:URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),download:r.A.name.replace(/\.pdf$/i,'')+'_점검표시.pdf'});
+    document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+    vMsg(`주석 ${count}개를 넣은 PDF를 저장했습니다. (현재 화면에서 켜 둔 색의 표시만 들어갑니다. 원본 파일은 바뀌지 않습니다.)`);
+  }catch(e){vMsg('주석 PDF 저장 실패: '+(e.message||e));}
+  btn.disabled=false;btn.textContent=old;
+}
+function gotoViewer(id){V.pending=id;$('nav button[data-tab="report"]').click();}
+
+$('#vFile').addEventListener('change',e=>{cur=+e.target.value;renderResults();});
+$('#vPage').addEventListener('change',e=>setPage(+e.target.value));
+$('#vPrev').addEventListener('click',()=>setPage(V.page-1));
+$('#vNext').addEventListener('click',()=>setPage(V.page+1));
+$('#vSave').addEventListener('click',e=>savedAnnotated(e.target));
+['ok','warn','bad'].forEach(k=>$('#vf'+k).addEventListener('change',e=>{V.filter[k]=e.target.checked;drawControls();drawOverlay();drawSide();}));
 
 /* ───────── 이벤트 ───────── */
 async function handleFiles(files){
@@ -692,7 +1082,7 @@ $('#rTsv').addEventListener('click',e=>{
 });
 
 renderManual();renderGuide();renderReport();
-window.__checker={summarize,runChecks,splitSections,tally}; // 점검용
+window.__checker={summarize,runChecks,splitSections,tally,attachEvidence}; // 점검용
 </script>
 </body>
 </html>
